@@ -34,7 +34,7 @@ export default function Categories() {
       <p className="mt-5 max-w-lg text-ink-soft">Сонирхсон төрлөө сонгоод тухайн ангиллын бүх хямдралыг үзээрэй.</p>
 
       {error ? <div className="mt-8"><ErrorState message={error} onRetry={load} /></div> : (
-        <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {(rows ?? Array.from({ length: 6 }, (_, i) => ({ id: i }))).map((c, i) => (c.slug
             ? <CategoryTile key={c.id} c={c} i={i} count={c.deals} names={c.places} places={c.places.length} />
             : <div key={c.id} className="aspect-[4/5] animate-pulse bg-surface-2 sm:aspect-[3/4]" />))}

@@ -44,8 +44,24 @@ function HeroClock() {
   );
 }
 
+// Хамгийн ойрын хямдрал эхлэх хүртэлх тоолуур: цаг · мин · сек хайрцгууд
+function Countdown({ seconds }) {
+  const s = Math.max(0, Math.floor(seconds));
+  const parts = [[Math.floor(s / 3600), 'цаг'], [Math.floor((s % 3600) / 60), 'мин'], [s % 60, 'сек']];
+  return (
+    <div className="flex gap-2.5" aria-label="Хамгийн ойрын хямдрал эхлэх хүртэл">
+      {parts.map(([v, l]) => (
+        <div key={l} className="grid w-[72px] place-items-center rounded-xl border border-line bg-surface py-3 sm:w-20">
+          <span className="text-2xl font-semibold tabular-nums sm:text-3xl">{String(v).padStart(2, '0')}</span>
+          <span className="mt-0.5 text-xs text-ink-mute">{l}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Хэсгийн толгой: «01 / 04» дугаар, ТОМ гарчиг, баруун талд холбоос
-function SectionHead({ n, title, sub, to, link = 'Бүгдийг үзэх' }) {
+function SectionHead({ n, title, sub, to, link = 'Бүгдийг үзэх', aside }) {
   return (
     <Reveal className="flex flex-col gap-6 border-t border-line pt-8 md:flex-row md:items-end md:justify-between">
       <div>
@@ -53,7 +69,8 @@ function SectionHead({ n, title, sub, to, link = 'Бүгдийг үзэх' }) {
         <h2 className="mt-4 text-3xl leading-[1.05] sm:text-5xl">{title}</h2>
         {sub && <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-soft">{sub}</p>}
       </div>
-      {to && (
+      {aside}
+      {to && !aside && (
         <Link to={to} className="group mono inline-flex shrink-0 items-center gap-3 text-ink">
           <span className="border-b border-current pb-1">{link}</span>
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -181,18 +198,19 @@ export default function Home() {
         <>
           {/* ---------------- 01 УДАХГҮЙ ДУУСАХ ---------------- */}
           <section id="deals" className="container-page scroll-mt-20 pt-24">
-            <SectionHead n={1} title="Удахгүй дуусах" sub="Эхлэх цаг нь ойрхон тул үнэ нь хамгийн хурдан буурч байгаа саналууд." to="/deals" />
-            <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <SectionHead n={1} title="Удахгүй дуусах" sub="Эхлэх цаг нь ойрхон тул үнэ нь хамгийн хурдан буурч байгаа саналууд." to="/deals"
+                         aside={deals?.[0] ? <Countdown seconds={(new Date(deals[0].starts_at).getTime() - now) / 1000} /> : null} />
+            <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {deals
-                ? deals.slice(0, 4).map((d, i) => <Reveal key={d.id} delay={i * 80}><DealCard deal={d} isFavorite={favoriteIds.has(d.id)} onToggleFavorite={toggleFavorite} /></Reveal>)
-                : Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
+                ? deals.slice(0, 3).map((d, i) => <Reveal key={d.id} delay={i * 80}><DealCard deal={d} isFavorite={favoriteIds.has(d.id)} onToggleFavorite={toggleFavorite} /></Reveal>)
+                : Array.from({ length: 3 }, (_, i) => <CardSkeleton key={i} />)}
             </div>
           </section>
 
           {/* ---------------- 02 АНГИЛАЛ ---------------- */}
           <section className="container-page pt-28">
             <SectionHead n={2} title="Ангилал" sub="Төрөл бүр тусдаа хуудастай. Зургийг админ самбараас сольж болно." to="/categories" link="Бүх ангилал" />
-            <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               {categories.map((c, i) => (
                 <CategoryTile key={c.id} c={c} i={i} count={byCategory[c.slug]?.length ?? 0}
                               names={[...new Set(places.filter((p) => p.category_slug === c.slug).map((p) => p.name))]} />

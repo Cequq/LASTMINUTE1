@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { MapContainer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
+import { MapContainer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import MapTiles from './MapTiles';
 
@@ -22,6 +22,13 @@ function markerIcon(place, active) {
     </div>`;
   return L.divIcon({ html, className: 'lm-marker', iconSize: [0, 0] });
 }
+
+// Хэрэглэгчийн өөрийн байршил: цэнхэр, долгилсон цэг + «Та энд» шошго (газруудаас ялгарна)
+const ME_ICON = L.divIcon({
+  className: 'lm-marker',
+  iconSize: [0, 0],
+  html: `<div class="lm-me"><span class="lm-me-pulse"></span><span class="lm-me-dot"></span><span class="lm-me-label">Та энд</span></div>`,
+});
 
 // Сонгосон газар руу зөөлөн шилжинэ
 function FlyTo({ target }) {
@@ -55,7 +62,7 @@ export default function PlacesMap({
           )}
         </Marker>
       ))}
-      {me && <CircleMarker center={[me.lat, me.lng]} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#0A0A0A', fillOpacity: 1 }} />}
+      {me && <Marker position={[me.lat, me.lng]} icon={ME_ICON} zIndexOffset={1000}><Popup>Таны байршил</Popup></Marker>}
       <FlyTo target={selected} />
     </MapContainer>
   );

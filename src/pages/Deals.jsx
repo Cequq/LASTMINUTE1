@@ -253,14 +253,14 @@ export default function Deals() {
         {error ? (
           <ErrorState message={error} onRetry={load} />
         ) : !rows ? (
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}</div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}</div>
         ) : rows.length === 0 ? (
           <EmptyState icon={SearchX} title="Тохирох хямдрал олдсонгүй"
                       text={f.q ? `"${f.q}" гэсэн хайлтад тохирох идэвхтэй хямдрал алга. Өөр үгээр хайх эсвэл шүүлтээ багасгаж үзнэ үү.` : 'Шүүлтээ өөрчилж эсвэл цэвэрлэж үзнэ үү.'}
                       action={<button onClick={clearAll} className="btn-dark">Шүүлт цэвэрлэх</button>} />
         ) : (
           <>
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {rows.map((d) => <DealCard key={d.id} deal={d} isFavorite={favoriteIds.has(d.id)} onToggleFavorite={toggleFavorite} />)}
             </div>
             <Pagination page={f.page} pageCount={pageCount} onChange={(p) => { update({ page: p }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
