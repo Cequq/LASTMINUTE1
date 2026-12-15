@@ -10,10 +10,10 @@ export default function CategoryTile({ c, i, count, names, places }) {
   const Icon = iconFor(c.icon);
   return (
     <Reveal delay={i * 60}>
-      <Link to={`/deals?category=${c.slug}`} className="group relative block aspect-[4/5] overflow-hidden bg-surface-2 sm:aspect-[3/4]">
+      <Link to={`/deals?category=${c.slug}`} className="group relative block aspect-[4/3] overflow-hidden bg-surface-2">
         {c.image_url ? (
           <img src={c.image_url} alt={c.name} loading="lazy"
-               className="absolute inset-0 h-full w-full object-cover grayscale transition-[filter,transform] duration-700 group-hover:scale-105 group-hover:grayscale-0" />
+               className="absolute inset-x-0 top-0 h-[68%] w-full bg-white object-contain p-6 grayscale transition-[filter,transform] duration-700 group-hover:scale-105 group-hover:grayscale-0" />
         ) : (
           <div className="absolute inset-0 grid place-items-center bg-[url(/hero-city.jpg)] bg-cover bg-center">
             <div className="absolute inset-0 bg-black/55" />
