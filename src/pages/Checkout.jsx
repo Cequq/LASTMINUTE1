@@ -63,6 +63,8 @@ export default function Checkout() {
     return () => clearInterval(t);
   }, [booking?.status, bookingId]);
 
+  const isMock = QPAY_MODE.trim() === "mock" || Boolean(payment?.invoice_id?.startsWith("MOCK-"));
+
   const check = async () => {
     setChecking(true);
     try {
@@ -208,13 +210,13 @@ export default function Checkout() {
             <button onClick={check} disabled={checking} className="btn-outline flex-1">
               {checking ? <Spinner className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />} Төлбөр шалгах
             </button>
-            {QPAY_MODE === 'mock' && (
+            {isMock && (
               <button onClick={simulate} disabled={simulating} className="btn-dark flex-1">
                 {simulating ? <Spinner className="h-4 w-4" /> : <FlaskConical className="h-4 w-4" />} Төлсөн мэт турших
               </button>
             )}
           </div>
-          {QPAY_MODE === 'mock' && (
+          {isMock && (
             <p className="mt-3 text-center text-xs text-ink-mute">
               Туршилтын горим: товч нь банкны оронд webhook URL-ийг дуудна. Захиалгын төлөв webhook-оор шинэчлэгдэнэ.
             </p>
