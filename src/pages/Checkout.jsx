@@ -219,7 +219,7 @@ export default function Checkout() {
             </button>
             {isMock && (
               <button onClick={simulate} disabled={simulating} className="btn-dark flex-1">
-                {simulating ? <Spinner className="h-4 w-4" /> : <FlaskConical className="h-4 w-4" />} Төлсөн мэт турших
+                {simulating ? <Spinner className="h-4 w-4" /> : <FlaskConical className="h-4 w-4" />} Тест төлбөр
               </button>
             )}
           </div>
