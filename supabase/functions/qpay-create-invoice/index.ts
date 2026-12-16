@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     // 2. Төлбөрийн мөр үүсгэх (callback_token нь DB-д автоматаар үүснэ)
     const { data: payment, error: payErr } = await admin
       .from('payments')
-      .insert({ booking_id: booking.id, amount: booking.total_amount, provider: 'qpay' })
+      .insert({ booking_id: booking.id, amount: booking.total_amount, provider: QPAY_MODE === 'botxon' ? 'botxon' : 'qpay' })
       .select('id, callback_token')
       .single();
     if (payErr) throw payErr;
@@ -60,6 +60,7 @@ Deno.serve(async (req) => {
       amount: booking.total_amount,
       description: `LastMinute: ${deal?.title ?? 'Захиалга'}`.slice(0, 100),
       callbackUrl,
+      orderRef: payment.id,
     });
 
     const { data: saved, error: updErr } = await admin

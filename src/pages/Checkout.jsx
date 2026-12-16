@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, Clock, RefreshCw, Smartphone, XCircle, Ticket, FlaskConical } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { supabase, callFunction, QPAY_MODE } from '../lib/supabase';
+import { supabase, callFunction } from '../lib/supabase';
 import { useNow } from '../lib/useNow';
 import { bookingCode, cancelPolicy, countdown, fullDate, money } from '../lib/format';
 import QrImage from '../components/QrImage';
@@ -56,14 +56,21 @@ export default function Checkout() {
   // Realtime тасарсан тохиолдолд 5 секунд тутам төлөвийг дахин уншина
   useEffect(() => {
     if (booking?.status !== 'pending') return;
+    let tick = 0;
     const t = setInterval(async () => {
+      tick += 1;
+      // 15 секунд тутам төлбөрийн системээс өөрөөс нь шалгана (webhook алдагдсан ч төлөв шинэчлэгдэнэ)
+      if (tick % 3 === 0 && !payment?.invoice_id?.startsWith('MOCK-')) {
+        try { await callFunction('qpay-check', { booking_id: bookingId }); } catch { /* дараагийн удаа */ }
+      }
       const { data } = await supabase.from('bookings').select('status, paid_at').eq('id', bookingId).single();
       if (data && data.status !== 'pending') setBooking((b) => ({ ...b, ...data }));
     }, 5000);
     return () => clearInterval(t);
-  }, [booking?.status, bookingId]);
+  }, [booking?.status, bookingId, payment?.invoice_id]);
 
-  const isMock = QPAY_MODE.trim() === "mock" || Boolean(payment?.invoice_id?.startsWith("MOCK-"));
+  // Туршилтын горим: Edge Function mock нэхэмжлэл үүсгэсэн бол (invoice_id = MOCK-...) эсвэл .env-д mock гэж заасан бол
+  const isMock = Boolean(payment?.invoice_id?.startsWith('MOCK-'));
 
   const check = async () => {
     setChecking(true);

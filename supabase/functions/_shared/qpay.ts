@@ -9,7 +9,42 @@ const INVOICE_CODE = Deno.env.get('QPAY_INVOICE_CODE') ?? 'TEST_INVOICE';
 
 // 'sandbox' = жинхэнэ QPay sandbox руу хандана
 // 'mock'    = QPay-гүйгээр урсгалыг бүхэлд нь турших (sandbox эрх ажиллахгүй үед)
-export const QPAY_MODE = (Deno.env.get('QPAY_MODE') ?? 'sandbox') as 'sandbox' | 'mock';
+// 'botxon'  = Botxon gateway-ээр БОДИТ QPay төлбөр (мөнгө таны дансанд орно)
+export const QPAY_MODE = (Deno.env.get('QPAY_MODE') ?? 'sandbox').trim() as 'sandbox' | 'mock' | 'botxon';
+
+// Botxon gateway (https://botxon.chat/gateway/docs). Түлхүүрүүд зөвхөн Supabase secrets-д.
+const BOTXON_URL = 'https://botxon.chat/api/gateway/v1';
+const BOTXON_API_KEY = Deno.env.get('BOTXON_API_KEY') ?? '';
+const BOTXON_WEBHOOK_SECRET = Deno.env.get('BOTXON_WEBHOOK_SECRET') ?? '';
+
+async function botxonFetch(path: string, init: RequestInit = {}) {
+  if (!BOTXON_API_KEY) throw new Error('BOTXON_API_KEY secret тохируулаагүй байна');
+  const res = await fetch(`${BOTXON_URL}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${BOTXON_API_KEY}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Botxon ${path} алдаа: ${res.status} ${text}`);
+  return JSON.parse(text);
+}
+
+// Webhook-ийн X-Botxon-Signature: sha256=<HMAC-SHA256(raw body, whsec_...)> гарын үсгийг шалгана
+export async function verifyBotxonSignature(rawBody: string, header: string | null): Promise<boolean> {
+  if (!header || !BOTXON_WEBHOOK_SECRET) return false;
+  const given = header.replace(/^sha256=/, '').trim();
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(BOTXON_WEBHOOK_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody)));
+  const hex = [...sig].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const b64 = btoa(String.fromCharCode(...sig));
+  const same = (a: string, b: string) => {
+    if (a.length !== b.length) return false;
+    let diff = 0; // тогтмол хугацаат харьцуулалт
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  };
+  return same(given.toLowerCase(), hex) || same(given, b64);
+}
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -52,7 +87,23 @@ export async function createInvoice(params: {
   amount: number;
   description: string;
   callbackUrl: string;
+  orderRef?: string;
 }): Promise<QPayInvoice> {
+  if (QPAY_MODE === 'botxon') {
+    const inv = await botxonFetch('/invoices', {
+      method: 'POST',
+      body: JSON.stringify({ amount: Math.round(params.amount), description: params.description, orderRef: params.orderRef ?? params.senderInvoiceNo }),
+    });
+    const img: string | null = inv.qrImage ?? null;
+    return {
+      invoice_id: String(inv.id),
+      qr_text: inv.qrText,
+      // QPay шиг цэвэр base64 хэлбэрт оруулна (data URL эсвэл http холбоос бол QR-ийг qrText-ээс зурна)
+      qr_image: img && !img.startsWith('http') ? img.replace(/^data:image\/\w+;base64,/, '') : null,
+      qPay_shortUrl: inv.shortUrl ?? null,
+      urls: (inv.urls ?? []).map((u: { name: string; logo: string; link: string }) => ({ name: u.name, description: u.name, logo: u.logo, link: u.link })),
+    };
+  }
   if (QPAY_MODE === 'mock') {
     return {
       invoice_id: `MOCK-${params.senderInvoiceNo}`,
@@ -75,6 +126,15 @@ export async function createInvoice(params: {
 // Нэхэмжлэлийн төлбөр төлөгдсөн эсэхийг QPay-ээс шалгана.
 // Callback (webhook)-д шууд итгэхгүй — заавал QPay-ээс дахин баталгаажуулна.
 export async function checkInvoicePaid(invoiceId: string, amount: number) {
+  if (QPAY_MODE === 'botxon') {
+    // Botxon-ы баримт бичгээр GET /invoices/{id} нь «эцсийн үнэн»
+    const inv = await botxonFetch(`/invoices/${encodeURIComponent(invoiceId)}`);
+    return {
+      paid: inv.status === 'paid' && Number(inv.amount) >= amount,
+      paymentId: inv.paymentId ? String(inv.paymentId) : `BOTXON-${inv.id}`,
+      raw: inv,
+    };
+  }
   const data = await qpayFetch('/payment/check', {
     object_type: 'INVOICE',
     object_id: invoiceId,
